@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import zlib from 'node:zlib';
 
 import * as tar from 'tar';
 
@@ -35,8 +35,6 @@ try {
   console.error('geolite2: Error retrieving Maxmind License Key');
   console.error(e.message);
 }
-
-
 if (!licenseKey) {
   console.error(`Error: License Key is not configured.\n
   You need to signup for a _free_ Maxmind account to get a license key.
@@ -119,32 +117,16 @@ const main = async () => {
     console.log(' > %s: Is either missing or outdated, downloading', editionId);
 
     const response = await request(link(editionId));
-    const entryPromises = [];
-    await new Promise((resolve, reject) =>
-      Readable.fromWeb(response.body)
-        .pipe(zlib.createGunzip())
-        .pipe(tar.t())
-        .on('entry', (entry) => {
-          if (entry.path.endsWith('.mmdb')) {
-            const dstFilename = path.join(
-              downloadPath,
-              path.basename(entry.path),
-            );
-            console.log(`writing ${dstFilename} ...`);
-            entryPromises.push(
-              new Promise((resolve, reject) => {
-                entry
-                  .pipe(fs.createWriteStream(dstFilename))
-                  .on('finish', resolve)
-                  .on('error', reject);
-              }),
-            );
-          }
-        })
-        .on('end', resolve)
-        .on('error', reject),
-    );
-    await Promise.all(entryPromises);
+    for await (const entry of tar.entries(Readable.fromWeb(response.body))) {
+      if (entry.path.endsWith('.mmdb')) {
+        const dstFilename = path.join(downloadPath, path.basename(entry.path));
+        console.log(`writing ${dstFilename} ...`);
+        await pipeline(
+          Readable.fromWeb(entry.body),
+          fs.createWriteStream(dstFilename),
+        );
+      }
+    }
   }
 };
 

@@ -20,7 +20,7 @@
     }
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "keywords": [
     "maxmind",
@@ -49,7 +49,7 @@
   },
   "homepage": "https://github.com/runk/node-geolite2#readme",
   "dependencies": {
-    "tar": "^7.0.0"
+    "tar": "^8.0.0"
   },
   "devDependencies": {
     "mocha": "^12.0.0",

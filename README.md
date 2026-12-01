@@ -2,7 +2,7 @@
 
 Maxmind's GeoLite2 Free Databases download helper. Also supports Maxmind's paid GeoIP2 databases.
 
-Requires Node 20+ and ships with TypeScript definitions.
+Requires Node 22+ and ships with TypeScript definitions.
 
 ## Configuration
 
